@@ -1,0 +1,40 @@
+import time
+import serial
+import pyttsx3
+
+PORT = "COM9"   # Update if your Arduino Nano uses a different COM port
+BAUD = 9600
+
+engine = pyttsx3.init()
+engine.setProperty("rate", 165)
+
+spoken_map = {
+    "bathroom poganu": "Bathroom poganum",
+    "Thanni Venum": "Thanni venum",
+    "saapaadu Venum": "Saapaadu venum",
+    "fruits Venum": "Fruits venum",
+    "Help Venum": "Help venum",
+    "SOS_ACTIVE": "Emergency! S O S active!",
+}
+
+while True:
+    try:
+        with serial.Serial(PORT, BAUD, timeout=1) as ser:
+            print(f"Listening on {PORT} at {BAUD} baud... (Ctrl+C to stop)")
+            while True:
+                raw = ser.readline().decode("utf-8", errors="ignore").strip()
+                if not raw:
+                    continue
+                print("Glove:", raw)
+
+                if raw in spoken_map:
+                    engine.say(spoken_map[raw])
+                    engine.runAndWait()
+                elif raw.startswith("CHAR:") and not raw.endswith("_"):
+                    letter = raw.split(":", 1)[1].strip()
+                    if letter:
+                        engine.say(letter)
+                        engine.runAndWait()
+    except serial.SerialException as e:
+        print(f"Port error on {PORT}: {e}. Retrying in 2s...")
+        time.sleep(2)
